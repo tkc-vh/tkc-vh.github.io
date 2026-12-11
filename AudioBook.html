@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AudioBook | TKC-VH Audio</title>
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon/favicon-64.png">
+
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' https://tkc-vh.github.io https://i.scdn.co https://mosaic.scdn.co data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="X-Frame-Options" content="DENY">
+
+  <link rel="stylesheet" href="./legal/legal.css">
+  <meta name="robots" content="index,follow" />
+  <script src="./legal/legal.js" defer></script>
+
+  <style>
+    /* ===== AUDIOBOOK PAGE STYLES ===== */
+    .hero-mini { margin-top: 4px; margin-bottom: 10px; }
+
+    .spotify-intro {
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.8;
+      color: rgba(244,236,223,.82);
+      margin: 4px 0 14px;
+    }
+    .spotify-intro .pill { margin: 0 2px; }
+
+    .spotify-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      margin: 14px 0 16px;
+    }
+    .spotify-search {
+      position: relative;
+      flex: 1 1 220px;
+      max-width: 380px;
+    }
+    .spotify-search input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,211,119,.22);
+      background: rgba(0,0,0,.35);
+      color: rgba(255,240,210,.95);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .spotify-search input::placeholder { color: rgba(244,236,223,.50); }
+    .spotify-search input:focus {
+      border-color: rgba(255,211,119,.50);
+      box-shadow: 0 0 0 3px rgba(255,211,119,.10);
+    }
+    .spotify-search svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      opacity: .50;
+      pointer-events: none;
+    }
+    .spotify-search input:focus + svg { opacity: .85; }
+
+    .spotify-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .filter-btn {
+      appearance: none;
+      border: 1px solid rgba(255,211,119,.22);
+      background: rgba(255,211,119,.06);
+      color: rgba(255,240,210,.90);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all .2s ease;
+      letter-spacing: .03em;
+    }
+    .filter-btn:hover {
+      background: rgba(255,211,119,.12);
+      border-color: rgba(255,211,119,.40);
+    }
+    .filter-btn.active {
+      background: rgba(255,211,119,.20);
+      border-color: rgba(255,211,119,.60);
+      color: #ffdf88;
+      box-shadow: 0 0 12px rgba(255,211,119,.12);
+    }
+
+    .spotify-stats {
+      text-align: center;
+      font-size: 12.5px;
+      color: rgba(244,236,223,.65);
+      margin-bottom: 14px;
+      letter-spacing: .03em;
+    }
+    .spotify-stats span { color: #ffdf88; font-weight: 500; }
+
+    .audiobook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 20px;
+      margin-top: 10px;
+    }
+
+    .ab-card {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.07);
+      background: linear-gradient(160deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      box-shadow: 0 10px 30px rgba(0,0,0,.28);
+      overflow: hidden;
+      transition: transform .30s cubic-bezier(.22,1,.36,1),
+                  border-color .30s ease,
+                  box-shadow .30s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .ab-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(200px 140px at 20% 0%, rgba(29,185,84,.05), transparent 70%),
+        radial-gradient(200px 140px at 80% 100%, rgba(255,211,119,.04), transparent 70%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .40s ease;
+      z-index: 0;
+    }
+    .ab-card:hover::before { opacity: 1; }
+    .ab-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(255,211,119,.30);
+      box-shadow: 0 20px 50px rgba(0,0,0,.42), 0 0 0 1px rgba(255,211,119,.08) inset;
+    }
+
+    /* Cover: clean, full image only */
+    .ab-cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1a1a2e, #0f0f1a);
+    }
+    .ab-cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .55s cubic-bezier(.22,1,.36,1);
+    }
+    .ab-card:hover .ab-cover-wrap img { transform: scale(1.04); }
+
+    .ab-body {
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      position: relative;
+      z-index: 1;
+    }
+    .ab-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #ffdf88;
+      line-height: 1.45;
+      margin: 0 0 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 40px;
+    }
+    .ab-subtitle {
+      font-size: 11.5px;
+      color: rgba(244,236,223,.60);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    /* Tags: series + displayNumber */
+    .ab-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ab-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255,211,119,.22);
+      background: rgba(255,211,119,.06);
+      color: #ffdf88;
+    }
+    .ab-tag.series-tag {
+      background: rgba(255,211,119,.06);
+      border-color: rgba(255,211,119,.22);
+      color: #ffdf88;
+    }
+    .ab-tag.number-tag {
+      background: rgba(100,200,255,.08);
+      border-color: rgba(100,200,255,.30);
+      color: #7dd3fc;
+    }
+
+    .ab-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 11.5px;
+      color: rgba(244,236,223,.68);
+      margin-bottom: 12px;
+    }
+    .ab-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ab-meta-item svg {
+      width: 12px;
+      height: 12px;
+      opacity: .60;
+      flex-shrink: 0;
+    }
+
+    .ab-actions {
+      margin-top: auto;
+      display: flex;
+      gap: 8px;
+    }
+    .ab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .03em;
+      cursor: pointer;
+      text-decoration: none;
+      border: none;
+      transition: all .2s ease;
+    }
+    .ab-btn-spotify {
+      background: #1DB954;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(29,185,84,.30);
+    }
+    .ab-btn-spotify:hover {
+      background: #1ed760;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(29,185,84,.40);
+    }
+    .ab-btn-spotify svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .ab-btn-copy {
+      background: rgba(255,211,119,.08);
+      color: rgba(255,240,210,.90);
+      border: 1px solid rgba(255,211,119,.22);
+    }
+    .ab-btn-copy:hover {
+      background: rgba(255,211,119,.15);
+      border-color: rgba(255,211,119,.40);
+    }
+    .ab-btn-copy svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+    .ab-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: rgba(244,236,223,.50);
+      font-size: 14px;
+      grid-column: 1 / -1;
+    }
+    .ab-empty svg {
+      width: 60px;
+      height: 60px;
+      opacity: .30;
+      margin-bottom: 16px;
+    }
+
+    .series-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 32px 0 18px;
+      color: #ffdf88;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      grid-column: 1 / -1;
+    }
+    .series-divider::before,
+    .series-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,211,119,.25), transparent);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity .60s ease, transform .60s cubic-bezier(.22,1,.36,1);
+    }
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .audiobook-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .ab-title { font-size: 12.5px; min-height: 36px; }
+      .ab-body { padding: 10px; }
+      .ab-btn { padding: 8px 6px; font-size: 11px; }
+    }
+    @media (max-width: 400px) {
+      .audiobook-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="card">
+
+      <div class="orn tl" aria-hidden="true" style="">
+        <svg viewBox="0 0 260 180">
+          <path d="M20,120 C40,82 78,92 92,72 C106,52 92,34 66,36 C40,38 28,58 24,82 C20,108 40,138 76,146 C114,154 132,132 144,118 C156,104 186,106 206,92 C226,78 232,56 218,40 C204,24 176,26 150,58 C156,90 120,94 110,112 C98,134 126,150 162,138" />
+          <path class="mist" d="M22,138 C60,120 82,138 108,126 C134,114 136,94 122,84" />
+          <path class="mist" d="M34,98 C58,84 74,92 90,82" />
+        </svg>
+      </div>
+      <div class="orn tr" aria-hidden="true" style=" transform: rotate(90deg);">
+        <svg viewBox="0 0 260 180">
+          <path d="M20,120 C40,82 78,92 92,72 C106,52 92,34 66,36 C40,38 28,58 24,82 C20,108 40,138 76,146 C114,154 132,132 144,118 C156,104 186,106 206,92 C226,78 232,56 218,40 C204,24 176,26 150,58 C156,90 120,94 110,112 C98,134 126,150 162,138" />
+          <path class="mist" d="M22,138 C60,120 82,138 108,126 C134,114 136,94 122,84" />
+          <path class="mist" d="M34,98 C58,84 74,92 90,82" />
+        </svg>
+      </div>
+      <div class="orn bl" aria-hidden="true" style=" transform: rotate(270deg);">
+        <svg viewBox="0 0 260 180">
+          <path d="M20,120 C40,82 78,92 92,72 C106,52 92,34 66,36 C40,38 28,58 24,82 C20,108 40,138 76,146 C114,154 132,132 144,118 C156,104 186,106 206,92 C226,78 232,56 218,40 C204,24 176,26 150,58 C156,90 120,94 110,112 C98,134 126,150 162,138" />
+          <path class="mist" d="M22,138 C60,120 82,138 108,126 C134,114 136,94 122,84" />
+          <path class="mist" d="M34,98 C58,84 74,92 90,82" />
+        </svg>
+      </div>
+      <div class="orn br" aria-hidden="true" style=" transform: rotate(180deg);">
+        <svg viewBox="0 0 260 180">
+          <path d="M20,120 C40,82 78,92 92,72 C106,52 92,34 66,36 C40,38 28,58 24,82 C20,108 40,138 76,146 C114,154 132,132 144,118 C156,104 186,106 206,92 C226,78 232,56 218,40 C204,24 176,26 150,58 C156,90 120,94 110,112 C98,134 126,150 162,138" />
+          <path class="mist" d="M22,138 C60,120 82,138 108,126 C134,114 136,94 122,84" />
+          <path class="mist" d="M34,98 C58,84 74,92 90,82" />
+        </svg>
+      </div>
+
+      <div class="gold-frame">
+
+        <div class="moon-wrap">
+          <div class="moon" title="TKC-VH Moon Emblem">
+            <img alt="TKC-VH Moon Emblem" src="./assets/moon-diamond.jpg" />
+          </div>
+        </div>
+
+        <div class="hero-mini">
+          <h1>AUDIOBOOK</h1>
+          <div class="subtitle">
+       		<span class="pill">TKC-VH Audiobook Official Page</span> 
+          </div>
+        </div>
+
+        <nav aria-label="TKC-VH AudioBook Navigation">
+          <div class="tabs" role="navigation">
+            <a class="tab" href="./index.html">Trang Chu</a>
+            <a class="tab" href="./works.html">Works</a>
+            <a class="tab" href="./series.html">Series</a>
+            <a class="tab active" href="./AudioBook.html">AudioBook</a>
+            <a class="tab" href="./legal/index.html">Legal</a>
+            <a class="tab" href="./legal/author.html">Author</a>
+            <a class="tab" href="./legal/logo.html">Logo</a>
+          </div>
+        </nav>
+
+        <hr />
+
+        <section class="reveal" aria-label="Gioi thieu">
+          <div class="subtitle">
+       		<span class="pill"> Mỗi AudioBook là một hành trình của Lời và Ánh</span> 
+          </div>
+ 
+        </section>
+
+        <section class="reveal" aria-label="Bo loc va tim kiem">
+          <div class="spotify-controls">
+            <div class="spotify-search">
+              <input type="text" id="searchInput" placeholder="Tim theo ten sach, series..." autocomplete="off" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </div>
+            <div class="spotify-filters" id="filterContainer">
+              <button class="filter-btn active" data-filter="all">Tat ca</button>
+              <button class="filter-btn" data-filter="TKC-VH Audio">TKC-VH Audio</button>
+              <button class="filter-btn" data-filter="TRAN KHAC CUONG">TRAN KHAC CUONG</button>
+              <button class="filter-btn" data-filter="Nhat Ky TKC-VH">Nhat Ky TKC-VH</button>
+              <!-- Number filters will be injected here by JS -->
+            </div>
+          </div>
+          <div class="spotify-stats" id="statsBar">
+            Đang hiển thị: <span id="countDisplay">0</span> AudioBook
+          </div>
+        </section>
+
+        <section id="audiobookGrid" class="audiobook-grid" aria-label="Danh sach audiobook">
+        </section>
+
+        <div class="rowline"></div>
+
+        <div class="nav-row">
+          <a class="navbtn" href="./index.html">&larr; Trang Chu</a>
+          <a class="navbtn" href="./works.html">Works</a>
+          <a class="navbtn" href="./series.html">Series &rarr;</a>
+        </div>
+
+        <div class="sigline">
+          <div class="footer">" Mỗi AudioBook là một hành trình của Lời và Ánh! "
+            <h3 style="margin-top:8px;">&#9884; TRẦN KHẮC CƯỜNG & DIỆU TÂM &#9884;</h3>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="footer">&copy; 2026 TKC-VH &bull; All rights reserved</div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      "use strict";
+
+      var audiobooks = [
+       {
+          id: "7m24AsBDoAD6giHutIQ2FB",
+          title: "ĐAN ĐIỀN BIỂN NGỌC HOA HỒNG - TÁI TẠO THIÊN ĐƯỜNG TKC&VH",
+          subtitle: "NHAT KY TKC-VH. C29-2026",
+          series: "TKC-VH Audio 2026 VN",
+          displayNumber: "#029",
+          duration: "6h 56m 47s",
+          language: "Tieng Viet",
+          narrator: "Digital Voice VieNeu TTS",
+          status: "active",
+          cover: "./assets/audiobook_cover/tkcvh-c29-2026.jpg",
+          spotifyUrl: "https://open.spotify.com/show/7m24AsBDoAD6giHutIQ2FB"
+        },
+
+        {
+          id: "6MoFOjzjQe9skCwGb65nKQ",
+          title: "PRIVATE KEY VỢ CHỒNG & THÀNH PHỐ LIÊN HOA THỦY TINH",
+          subtitle: "NHAT KY TKC-VH. C01-2026",
+          series: "TKC-VH Audio 2026 VN",
+          displayNumber: "#001",
+          duration: "9h 41m 3s",
+          language: "Tieng Viet",
+          narrator: "My Duyen va Thien Tam Duc",
+          status: "active",
+          cover: "./assets/audiobook_cover/CoverC012026_2400.jpg",
+          spotifyUrl: "https://open.spotify.com/show/6MoFOjzjQe9skCwGb65nKQ"
+        },
+
+        {
+          id: "6DyDj2DnlBoJcVgQcOQccl",
+          title: "CUỘC ÁI ÂN KIM CƯƠNG SÁNG TẠO THIÊN THỂ",
+          subtitle: "NHAT KY TKC-VH. C02-2026",
+          series: "TKC-VH Audio 2026 VN",
+           displayNumber: "#002",
+          duration: "5h 28m 0s",
+          language: "Tieng Viet",
+          narrator: "My Duyen va Thien Tam Duc",
+          status: "active",
+          cover: "./assets/audiobook_cover/bia_audiobook_TKCVH_C02-2026_3200x3200.jpg",
+          spotifyUrl: "https://open.spotify.com/show/6DyDj2DnlBoJcVgQcOQccl"
+        },
+
+
+
+
+      ];
+
+      var grid = document.getElementById("audiobookGrid");
+      var searchInput = document.getElementById("searchInput");
+      var filterContainer = document.getElementById("filterContainer");
+      var filterBtns = document.querySelectorAll(".filter-btn");
+      var countDisplay = document.getElementById("countDisplay");
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        var div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function normalizeText(str) {
+        if (!str) return "";
+        return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      }
+
+      /* Build number filter buttons dynamically */
+      function buildNumberFilters() {
+        var numbers = [];
+        audiobooks.forEach(function(b) {
+          if (b.displayNumber && numbers.indexOf(b.displayNumber) === -1) {
+            numbers.push(b.displayNumber);
+          }
+        });
+        numbers.sort();
+        numbers.forEach(function(num) {
+          var btn = document.createElement("button");
+          btn.className = "filter-btn";
+          btn.dataset.filter = num;
+          btn.textContent = num;
+          filterContainer.appendChild(btn);
+        });
+      }
+
+      function buildCard(book, idx) {
+        var coverSrc = book.cover || "./assets/moon-diamond.jpg";
+        var html = '<article class="ab-card reveal" data-series="' + escapeHtml(book.series || "") + '" data-number="' + escapeHtml(book.displayNumber || "") + '" data-title="' + escapeHtml(book.title || "") + '" data-author="' + escapeHtml(book.author || "") + '" data-subtitle="' + escapeHtml(book.subtitle || "") + '" style="transition-delay: ' + (idx * 70) + 'ms">';
+        html += '<div class="ab-cover-wrap">';
+        html += '<img src="' + coverSrc + '" alt="' + escapeHtml(book.title) + '" loading="lazy" onerror="this.src=\'./assets/moon-diamond.jpg\'" />';
+        html += '</div>';
+        html += '<div class="ab-body">';
+        html += '<h3 class="ab-title">' + escapeHtml(book.title) + '</h3>';
+        if (book.subtitle) {
+          html += '<div class="ab-subtitle">' + escapeHtml(book.subtitle) + '</div>';
+        }
+        html += '<div class="ab-tags">';
+        if (book.series) {
+          html += '<span class="ab-tag series-tag">' + escapeHtml(book.series) + '</span>';
+        }
+        if (book.displayNumber) {
+          html += '<span class="ab-tag number-tag">' + escapeHtml(book.displayNumber) + '</span>';
+        }
+        html += '</div>';
+        html += '<div class="ab-meta">';
+        html += '<span class="ab-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' + escapeHtml(book.duration || "—") + '</span>';
+        html += '<span class="ab-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v14a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v4a7 7 0 0 1-14 0v-4"></path></svg>' + escapeHtml(book.language || "—") + '</span>';
+        html += '</div>';
+        html += '<div class="ab-actions">';
+        html += '<a class="ab-btn ab-btn-spotify" href="' + book.spotifyUrl + '" target="_blank" rel="noopener" aria-label="Nghe tren Spotify">';
+        html += '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.369-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.22-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</a>';
+        html += '<button type="button" class="ab-btn ab-btn-copy" data-copy-url="' + book.spotifyUrl + '" aria-label="Sao chep link">';
+        html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copy Link</button>';
+        html += '</div></div></article>';
+        return html;
+      }
+
+      function renderCards(books) {
+        if (!books.length) {
+          grid.innerHTML = '<div class="ab-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg><div>Khong tim thay audiobook nao phu hop.</div></div>';
+          countDisplay.textContent = "0";
+          return;
+        }
+        var grouped = {};
+        books.forEach(function(b) {
+          var key = b.series || "Khac";
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(b);
+        });
+        var html = "";
+        var seriesNames = Object.keys(grouped);
+        seriesNames.forEach(function(seriesName) {
+          var items = grouped[seriesName];
+          if (seriesNames.length > 1) {
+            html += '<div class="series-divider reveal">' + escapeHtml(seriesName) + '</div>';
+          }
+          items.forEach(function(book, idx) {
+            html += buildCard(book, idx);
+          });
+        });
+        grid.innerHTML = html;
+        countDisplay.textContent = books.length;
+        initReveal();
+        wireCopyButtons();
+      }
+
+      var currentFilter = "all";
+      var currentSearch = "";
+
+      function filterBooks() {
+        var result = audiobooks.slice();
+        if (currentFilter !== "all") {
+          /* Check if filter is a displayNumber (starts with #) */
+          if (currentFilter.charAt(0) === "#") {
+            result = result.filter(function(b) { return b.displayNumber === currentFilter; });
+          } else {
+            var f = normalizeText(currentFilter);
+            result = result.filter(function(b) {
+              return normalizeText(b.title).indexOf(f) !== -1 ||
+                     normalizeText(b.subtitle).indexOf(f) !== -1 ||
+                     normalizeText(b.series).indexOf(f) !== -1 ||
+                     normalizeText(b.author).indexOf(f) !== -1;
+            });
+          }
+        }
+        if (currentSearch.trim()) {
+          var q = normalizeText(currentSearch);
+          result = result.filter(function(b) {
+            return normalizeText(b.title).indexOf(q) !== -1 ||
+                   normalizeText(b.series).indexOf(q) !== -1 ||
+                   normalizeText(b.subtitle).indexOf(q) !== -1 ||
+                   normalizeText(b.author).indexOf(q) !== -1 ||
+                   normalizeText(b.displayNumber).indexOf(q) !== -1;
+          });
+        }
+        renderCards(result);
+      }
+
+      function onFilterClick(btn) {
+        var allBtns = filterContainer.querySelectorAll(".filter-btn");
+        allBtns.forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        filterBooks();
+      }
+
+      filterContainer.addEventListener("click", function(e) {
+        if (e.target.classList.contains("filter-btn")) {
+          onFilterClick(e.target);
+        }
+      });
+
+      var searchDebounce;
+      searchInput.addEventListener("input", function(e) {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(function() {
+          currentSearch = e.target.value;
+          filterBooks();
+        }, 250);
+      });
+
+      function wireCopyButtons() {
+        document.querySelectorAll("button[data-copy-url]").forEach(function(btn) {
+          if (btn.dataset.copyWired) return;
+          btn.dataset.copyWired = "1";
+          btn.addEventListener("click", function() {
+            var url = btn.dataset.copyUrl;
+            if (!url) return;
+            var original = btn.innerHTML;
+            var onSuccess = function() {
+              btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Da copy';
+              btn.style.background = "rgba(29,185,84,.15)";
+              btn.style.borderColor = "rgba(29,185,84,.40)";
+              btn.style.color = "#1ed760";
+              setTimeout(function() {
+                btn.innerHTML = original;
+                btn.style.background = "";
+                btn.style.borderColor = "";
+                btn.style.color = "";
+              }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url).then(onSuccess).catch(function() { fallbackCopy(); });
+            } else { fallbackCopy(); }
+            function fallbackCopy() {
+              var ta = document.createElement("textarea");
+              ta.value = url;
+              ta.setAttribute("readonly", "");
+              ta.style.position = "fixed";
+              ta.style.left = "-9999px";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              ta.remove();
+              onSuccess();
+            }
+          });
+        });
+      }
+
+      function initReveal() {
+        var targets = document.querySelectorAll(".reveal:not(.show)");
+        if (!targets.length) return;
+        var io = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("show");
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1, rootMargin: "0px 0px -6% 0px" });
+        targets.forEach(function(el) { io.observe(el); });
+      }
+
+      document.addEventListener("DOMContentLoaded", function() {
+        buildNumberFilters();
+        renderCards(audiobooks);
+      });
+    })();
+  </script>
+</body>
+</html>
